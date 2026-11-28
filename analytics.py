@@ -1,24 +1,39 @@
-"""Statistics and an algorithm comparison on explicitly labelled examples."""
+"""Count records and compare the two matching methods."""
 from collections import Counter
 from models import LostItem, FoundItem
 from matching import exact_match, calculate_match_score
 
 
 def generate_statistics(records):
-    lost = [r for r in records if r.report_type() == 'Lost']
-    found = [r for r in records if r.report_type() == 'Found']
-    recovered = sum(r.status == 'Recovered' for r in lost)
-    return dict(total=len(records), lost=len(lost), found=len(found), recovered=recovered,
-                active_lost=sum(r.status == 'Active' for r in lost),
-                active_found=sum(r.status == 'Active' for r in found),
-                rate=100 * recovered / len(lost) if lost else 0,
-                categories=Counter(r.category for r in lost),
-                locations=Counter(r.location for r in lost))
+    lost = found = recovered = active_lost = active_found = 0
+    categories = Counter()
+    locations = Counter()
+    for item in records:
+        if item.report_type() == 'Lost':
+            lost += 1
+            categories[item.category] += 1
+            locations[item.location] += 1
+            if item.status == 'Recovered':
+                recovered += 1
+            else:
+                active_lost += 1
+        elif item.report_type() == 'Found':
+            found += 1
+            if item.status == 'Active':
+                active_found += 1
+    rate = 0
+    if lost > 0:
+        rate = recovered / lost * 100
+    return {'total': len(records), 'lost': lost, 'found': found,
+            'recovered': recovered, 'active_lost': active_lost,
+            'active_found': active_found, 'rate': rate,
+            'categories': categories, 'locations': locations}
 
 
 def comparison_results():
-    lost = LostItem('LTEST', 'Scientific Calculator', 'Electronics', 'Black', 'Library', '2026-09-22')
-    # Labels are synthetic ground truth for this controlled demonstration.
+    lost = LostItem('LTEST', 'Scientific Calculator', 'Electronics',
+                    'Black', 'Library', '2026-09-22')
+    # Seven simulated examples, labelled with known true/false pairs.
     cases = [
         ('Exact same calculator', 'Scientific Calculator', 'Electronics', 'Black', 'Library', '2026-09-22', True),
         ('Shorter name, same item', 'Calculator', 'Electronics', 'Black', 'Library', '2026-09-23', True),
@@ -28,10 +43,32 @@ def comparison_results():
         ('Found before loss', 'Calculator', 'Electronics', 'Black', 'Library', '2026-09-21', False),
         ('Unrelated headphones', 'Headphones', 'Electronics', 'White', 'Hostel', '2026-10-05', False),
     ]
-    output = []
-    for i, (label, name, cat, colour, loc, dt, truth) in enumerate(cases):
-        found = FoundItem('FTEST' + str(i), name, cat, colour, loc, dt)
+    rows = []
+    for label, name, cat, colour, location, dt, truth in cases:
+        found = FoundItem('FTEST', name, cat, colour, location, dt)
+        exact = exact_match(lost, found)
         result = calculate_match_score(lost, found)
-        score = result[0] if result else None
-        output.append((label, truth, exact_match(lost, found), score is not None and score >= 60, score))
-    return output
+        score = None
+        weighted = False
+        if result is not None:
+            score = result[0]
+            if score >= 60:
+                weighted = True
+        rows.append((label, truth, exact, weighted, score))
+    return rows
+
+
+def comparison_counts(rows, column):
+    tp = fp = fn = tn = 0
+    for row in rows:
+        truth = row[1]
+        prediction = row[column]
+        if truth and prediction:
+            tp += 1
+        elif not truth and prediction:
+            fp += 1
+        elif truth and not prediction:
+            fn += 1
+        else:
+            tn += 1
+    return tp, fp, fn, tn

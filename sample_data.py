@@ -1,10 +1,12 @@
-"""Generate 20 simulated records. Never overwrite existing records."""
+"""Create 20 simulated reports without overwriting existing records."""
+from pathlib import Path
 from storage import LostFoundSystem, DATA_FILE
 
 
 def seed(path=DATA_FILE):
+    path = Path(path)
     if path.exists():
-        raise ValueError('Records already exist. No data was changed. Rename the existing file first if desired.')
+        raise ValueError('Records already exist. No data was changed.')
     system = LostFoundSystem(path)
     cases = [
         ('Scientific Calculator','Electronics','Black','Library'),
@@ -20,10 +22,17 @@ def seed(path=DATA_FILE):
         ('Textbook','Books','Red','Library'),
         ('Calculator','Electronics','Grey','Academic Block'),
     ]
-    lost = [system.add_item('Lost', *r, '2026-09-22', 'Simulated demo report') for r in cases]
-    found = [system.add_item('Found', *r, '2026-09-23', 'Simulated demo report') for r in cases[:8]]
-    # Close 4 known simulated pairs, leaving 4 available for live matching.
-    for i in (1,2,3,5):
+    lost = []
+    found = []
+    for name, category, colour, location in cases:
+        item = system.add_item('Lost', name, category, colour, location,
+                               '2026-09-22', 'Simulated demo report')
+        lost.append(item)
+    for name, category, colour, location in cases[:8]:
+        item = system.add_item('Found', name, category, colour, location,
+                               '2026-09-23', 'Simulated demo report')
+        found.append(item)
+    for i in (1, 2, 3, 5):
         system.mark_recovered(lost[i].item_id, found[i].item_id, verified=True)
     return system
 
@@ -31,6 +40,6 @@ def seed(path=DATA_FILE):
 if __name__ == '__main__':
     try:
         system = seed()
-        print(f'Created {len(system.records)} simulated records in {DATA_FILE.name}.')
-    except (OSError, ValueError) as exc:
-        print(exc)
+        print('Created', len(system.records), 'simulated records in', DATA_FILE.name)
+    except (OSError, ValueError) as error:
+        print(error)

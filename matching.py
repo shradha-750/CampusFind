@@ -1,33 +1,47 @@
-"""Explainable weighted matching; scores are not ownership probabilities."""
+"""Rule-based matching. A score is not proof of ownership."""
 from datetime import date
 from models import normalize
 
 
 def name_matches(a, b):
-    # A shorter name must be a subset of the longer name's words.
-    first, second = set(normalize(a).split()), set(normalize(b).split())
-    return bool(first and second and (first <= second or second <= first))
+    first = set(normalize(a).split())
+    second = set(normalize(b).split())
+    if not first or not second:
+        return False
+    # Example: Calculator is a subset of Scientific Calculator.
+    return first.issubset(second) or second.issubset(first)
 
 
 def eligible(lost, found):
-    return (lost.report_type() == 'Lost' and found.report_type() == 'Found'
-            and lost.status == found.status == 'Active'
-            and lost.category == found.category
-            and date.fromisoformat(found.date) >= date.fromisoformat(lost.date))
+    if lost.report_type() != 'Lost' or found.report_type() != 'Found':
+        return False
+    if lost.status != 'Active' or found.status != 'Active':
+        return False
+    if lost.category != found.category:
+        return False
+    if found.date < lost.date:  # Valid ISO dates sort chronologically.
+        return False
+    return True
 
 
 def calculate_match_score(lost, found):
     if not eligible(lost, found):
         return None
+
+    points = {'Name': 0, 'Category': 25, 'Colour': 0,
+              'Location': 0, 'Date': 0}
+    if name_matches(lost.name, found.name):
+        points['Name'] = 30
+    if normalize(lost.colour) == normalize(found.colour):
+        points['Colour'] = 20
+    if lost.location == found.location:
+        points['Location'] = 15
+
     days = (date.fromisoformat(found.date) - date.fromisoformat(lost.date)).days
-    points = {
-        'Name': 30 if name_matches(lost.name, found.name) else 0,
-        'Category': 25,
-        'Colour': 20 if normalize(lost.colour) == normalize(found.colour) else 0,
-        'Location': 15 if lost.location == found.location else 0,
-        'Date': 10 if days <= 7 else 0,
-    }
-    return sum(points.values()), points
+    if days <= 7:
+        points['Date'] = 10
+    score = sum(points.values())
+    return score, points
 
 
 def classify_match(score):
@@ -35,7 +49,13 @@ def classify_match(score):
         return 'High potential match'
     elif score >= 60:
         return 'Possible match'
-    return 'Low similarity'
+    else:
+        return 'Low similarity'
+
+
+def ranking_key(row):
+    # Negative score means higher scores are placed first.
+    return -row[1], row[0].item_id
 
 
 def find_matches(lost, records):
@@ -46,10 +66,13 @@ def find_matches(lost, records):
             score, points = result
             if score >= 60:
                 results.append((found, score, points))
-    return sorted(results, key=lambda row: (-row[1], row[0].item_id))
+    results.sort(key=ranking_key)
+    return results
 
 
 def exact_match(lost, found):
-    return (eligible(lost, found) and normalize(lost.name) == normalize(found.name)
+    if not eligible(lost, found):
+        return False
+    return (normalize(lost.name) == normalize(found.name)
             and normalize(lost.colour) == normalize(found.colour)
             and lost.location == found.location and lost.date == found.date)
