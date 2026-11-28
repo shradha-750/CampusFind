@@ -17,6 +17,6 @@ test_16_comparison (__main__.CampusFindTests.test_16_comparison) ... ok
 test_17_corrupt_file (__main__.CampusFindTests.test_17_corrupt_file) ... ok
 
 ----------------------------------------------------------------------
-Ran 17 tests in 0.022s
+Ran 17 tests in 0.021s
 
 OK
