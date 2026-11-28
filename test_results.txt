@@ -1,0 +1,22 @@
+test_01_registration (__main__.CampusFindTests.test_01_registration) ... ok
+test_02_search (__main__.CampusFindTests.test_02_search) ... ok
+test_03_full_match (__main__.CampusFindTests.test_03_full_match) ... ok
+test_04_different_location (__main__.CampusFindTests.test_04_different_location) ... ok
+test_05_thresholds (__main__.CampusFindTests.test_05_thresholds) ... ok
+test_06_empty_name (__main__.CampusFindTests.test_06_empty_name) ... ok
+test_07_invalid_date (__main__.CampusFindTests.test_07_invalid_date) ... ok
+test_08_category_mismatch (__main__.CampusFindTests.test_08_category_mismatch) ... ok
+test_09_date_order (__main__.CampusFindTests.test_09_date_order) ... ok
+test_10_date_boundary (__main__.CampusFindTests.test_10_date_boundary) ... ok
+test_11_ranking (__main__.CampusFindTests.test_11_ranking) ... ok
+test_12_recovery (__main__.CampusFindTests.test_12_recovery) ... ok
+test_13_persistence (__main__.CampusFindTests.test_13_persistence) ... ok
+test_14_analytics (__main__.CampusFindTests.test_14_analytics) ... ok
+test_15_seed (__main__.CampusFindTests.test_15_seed) ... ok
+test_16_comparison (__main__.CampusFindTests.test_16_comparison) ... ok
+test_17_corrupt_file (__main__.CampusFindTests.test_17_corrupt_file) ... ok
+
+----------------------------------------------------------------------
+Ran 17 tests in 0.022s
+
+OK
